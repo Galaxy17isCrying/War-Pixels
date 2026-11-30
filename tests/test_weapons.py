@@ -22,6 +22,13 @@ class WeaponData(unittest.TestCase):
         self.assertEqual(by_id["wasp"]["dmg"], 15)
         self.assertEqual(by_id["scatter"]["dmg"], 9)
 
+    def test_rene_baterbonia_is_a_pistol_with_a_kill_cue(self):
+        weapon = next(w for w in weapon_list() if w["id"] == "rene_baterbonia")
+
+        self.assertEqual(weapon["name"], "RENE BATERBONIA")
+        self.assertEqual(weapon["cat"], "PISTOL")
+        self.assertEqual(weapon["kill_sound"], "mama")
+
     def test_counts_and_fields(self):
         ws = weapon_list()
         prim = [w for w in ws if w["cat"] != "PISTOL"]

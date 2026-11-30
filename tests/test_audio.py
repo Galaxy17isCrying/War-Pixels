@@ -24,6 +24,14 @@ class GeneratedMenuMusic(unittest.TestCase):
         self.assertGreater(max(menu_track), 0)
         self.assertLess(min(menu_track), 0)
 
+    def test_baterbonia_kill_cue_is_a_generated_voice_sample(self):
+        audio = Audio.__new__(Audio)
+        cue = audio._mama_voice()
+
+        self.assertEqual(len(cue), int(RATE * 1.05))
+        self.assertGreater(max(cue), 0)
+        self.assertLess(min(cue), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

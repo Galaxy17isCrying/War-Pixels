@@ -58,6 +58,20 @@ class Combat(unittest.TestCase):
         self.assertEqual(self.a.stats["kills"], 1)
         self.assertEqual(len(self.m.killfeed), 1)
 
+    def test_baterbonia_kill_cue_plays_only_for_player_kills(self):
+        place(self.m, self.a, 16, 3, team=0)
+        place(self.m, self.b, 20, 3, team=1)
+        self.m.player = self.a
+
+        self.m.kill(self.b, self.a, "rene_baterbonia", False)
+        self.assertIn("mama", [name for name, _, _ in self.m.sounds])
+
+        self.m.sounds.clear()
+        place(self.m, self.b, 20, 3, team=1)
+        self.m.player = None
+        self.m.kill(self.b, self.a, "rene_baterbonia", False)
+        self.assertNotIn("mama", [name for name, _, _ in self.m.sounds])
+
     def test_bullets_cleaned_up(self):
         place(self.m, self.a, 12, 3)
         self.a.aim = math.pi / 2

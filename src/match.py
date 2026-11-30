@@ -195,6 +195,7 @@ class Match:
 
     def kill(self, victim: Combatant, attacker: Optional[Combatant], wid: str, headshot: bool,
              award_streak: bool = True):
+        weapon_spec = weapons().get(wid, {})
         victim.alive = False
         victim.hp = 0
         victim.stats["deaths"] += 1
@@ -217,11 +218,10 @@ class Match:
                     if attacker is self.player:
                         self.events.append(("nuke_ready", attacker.nuke_charges))
         self.killfeed.append(dict(t=self.time, attacker=attacker.name if attacker else "BOMB",
-                                  a_team=attacker.team if attacker else -1, weapon=weapons().get(wid, {}).get("name", wid.upper()),
+                                  a_team=attacker.team if attacker else -1, weapon=weapon_spec.get("name", wid.upper()),
                                   victim=victim.name, v_team=victim.team, hs=headshot))
         self.fx.append(Effect("death", victim.x, victim.y, 0, 0, 0.8))
         if attacker is not None and wid in getattr(attacker, "kill_effect_weapons", set()):
-            spec = weapons().get(wid, {})
             skin = getattr(attacker, "equipped_skins", {}).get(wid, {})
             effect_id = skin.get("effect_id") if skin.get("kill_effect") else None
             if effect_id:
@@ -234,7 +234,7 @@ class Match:
                 "void_rift": "void_rift_death",
                 "comet": "comet_death",
                 "ice_shatter": "ice_shatter_death",
-                }.get(spec.get("kill_effect"), "legendary_death")
+                }.get(weapon_spec.get("kill_effect"), "legendary_death")
             life = {"dragon_death": 2.6, "supernova_death": 2.4, "void_rift_death": 2.1,
                     "comet_death": 1.8, "ice_shatter_death": 1.6}.get(effect, 2.0 if effect_id else 0.9)
             skin_colors = {
@@ -258,6 +258,8 @@ class Match:
                 radius = 42
             self.fx.append(Effect(effect, victim.x, victim.y, radius, 0, life, color))
         self.sound("death", victim.x, victim.y)
+        if attacker is self.player and weapon_spec.get("kill_sound"):
+            self.sound(weapon_spec["kill_sound"], victim.x, victim.y)
         if victim is self.player:
             self.events.append(("died", attacker.name if attacker else ""))
         self.mode.on_death(victim, attacker)

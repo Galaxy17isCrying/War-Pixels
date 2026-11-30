@@ -459,7 +459,8 @@ def draw_weapon(surf, center, angle, rarity, scale=1.0, t=0.0, skin_name=None, w
     is_sg = any(k in wid for k in ("shotgun", "echo", "breach", "krm", "by15", "pump"))
     is_smg = any(k in wid for k in ("spitfire", "wasp", "rattler", "smg", "pdw", "fennec", "qq9", "msmc"))
     is_lmg = any(k in wid for k in ("anvil", "bulwark", "hailstorm", "lmg", "chopper", "rpd", "holger"))
-    is_pistol = any(k in wid for k in ("p9", "mw11", "deagle", "j358", "pistol", "revolver"))
+    is_pistol = any(k in wid for k in ("p9", "mw11", "deagle", "j358", "pistol", "revolver",
+                                       "rene_baterbonia"))
     is_melee = any(k in wid for k in ("knife", "blade", "melee", "axe"))
 
     if is_sniper:
