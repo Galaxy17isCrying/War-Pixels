@@ -78,9 +78,14 @@ class Menu:
             sel = i == self.sel
             panel(surf, r, AMBER if sel else GREEN, gfx.PANEL2 if sel else gfx.PANEL)
             if sel:
-                pygame.draw.polygon(surf, AMBER, [(r.x + 5, r.y + 7), (r.x + 10, r.y + 7),
-                                                   (r.x + 10, r.bottom - 7), (r.x + 5, r.bottom - 7)])
-            text(surf, ("> " if sel else "  ") + label, (r.x + 18, r.centery), self.size, AMBER if sel else WHITE, "midleft")
+                pulse = 0.72 + 0.28 * (0.5 + 0.5 * math.sin(t * 5.0))
+                accent = tuple(int(c * pulse) for c in AMBER)
+                pygame.draw.polygon(surf, accent, [(r.x + 5, r.y + 8), (r.x + 11, r.y + 8),
+                                                   (r.x + 11, r.bottom - 8), (r.x + 5, r.bottom - 8)])
+                pygame.draw.line(surf, CYAN, (r.right - 58, r.centery), (r.right - 18, r.centery), 2)
+                pygame.draw.circle(surf, CYAN, (r.right - 14, r.centery), 3)
+            text(surf, ("> " if sel else "  ") + label, (r.x + 18, r.centery),
+                 self.size, AMBER if sel else WHITE, "midleft")
 
 
 class MainMenu(Scene):
@@ -88,21 +93,59 @@ class MainMenu(Scene):
         super().__init__(app)
         app.audio.start_music("menu")
         a = app
-        self.menu = Menu(a, [("MULTIPLAYER", self.play_online),
-                             ("CLASSIC (CASUAL)", self.play_classic),
-                             ("RANKED MATCH", self.play_ranked),
-                             ("CAMPAIGN", lambda: a.push(CampaignScene(a))),
-                             ("GROUND WAR EVENT 50v50", self.ground_war),
-                             ("PRACTICE RANGE", self.practice), ("LOADOUT", lambda: a.push(LoadoutScene(a))),
-                             ("CUSTOMIZE MOBILE HUD", lambda: a.push(HudEditorScene(a))),
-                             ("ARMORY / CRATES", lambda: a.push(ArmoryScene(a))),
-                             ("GAME STORE", lambda: a.push(StoreScene(a))),
-                             ("LEADERBOARD", lambda: a.push(LeaderboardScene(a))),
-                             ("CLANS", lambda: a.push(ClanScene(a))),
-                             ("PLAYER PROFILE", lambda: a.push(ProfileScene(a))),
-                             ("CHARACTERS", lambda: a.push(CharacterScene(a))), ("SETTINGS", lambda: a.push(SettingsScene(a))),
-                             ("STATISTICS", lambda: a.push(StatsScene(a))), ("CREDITS", lambda: a.push(CreditsScene(a))),
-                             ("EXIT GAME", a.quit)], 90, 180, 420, 26, 14, 1)
+        all_items = [("MULTIPLAYER", self.play_online),
+                     ("CLASSIC (CASUAL)", self.play_classic),
+                     ("RANKED MATCH", self.play_ranked),
+                     ("CAMPAIGN", lambda: a.push(CampaignScene(a))),
+                     ("GROUND WAR EVENT 50v50", self.ground_war),
+                     ("PRACTICE RANGE", self.practice),
+                     ("LOADOUT", lambda: a.push(LoadoutScene(a))),
+                     ("CUSTOMIZE MOBILE HUD", lambda: a.push(HudEditorScene(a))),
+                     ("ARMORY / CRATES", lambda: a.push(ArmoryScene(a))),
+                     ("GAME STORE", lambda: a.push(StoreScene(a))),
+                     ("LEADERBOARD", lambda: a.push(LeaderboardScene(a))),
+                     ("CLANS", lambda: a.push(ClanScene(a))),
+                     ("PLAYER PROFILE", lambda: a.push(ProfileScene(a))),
+                     ("CHARACTERS", lambda: a.push(CharacterScene(a))),
+                     ("SETTINGS", lambda: a.push(SettingsScene(a))),
+                     ("STATISTICS", lambda: a.push(StatsScene(a))),
+                     ("CREDITS", lambda: a.push(CreditsScene(a))),
+                     ("EXIT GAME", a.quit)]
+        self.menu = Menu(a, all_items, 90, 220, 420, 38, 16, 6)
+        self.categories = (
+            ("DEPLOY", all_items[:6]),
+            ("OPERATORS", all_items[6:14]),
+            ("SYSTEM", all_items[14:]),
+        )
+        self.category_index = 0
+        self.category_menus = [
+            Menu(a, items, 90, 220, 420, 38 if len(items) <= 6 else 34, 16 if len(items) <= 6 else 14,
+                 6 if len(items) <= 6 else 4)
+            for _, items in self.categories
+        ]
+        self.category_rects = [
+            pygame.Rect(90 + i * 140, 174, 132, 38) for i in range(len(self.categories))
+        ]
+        self.menu_descriptions = {
+            "MULTIPLAYER": "Create or join online tactical matches.",
+            "CLASSIC (CASUAL)": "Quick 5v5 action with current matchmaking rules.",
+            "RANKED MATCH": "Compete for rank points and a place in the season.",
+            "CAMPAIGN": "Continue the War Pixels combat campaign.",
+            "GROUND WAR EVENT 50v50": "Enter large-scale 50 versus 50 ground combat.",
+            "PRACTICE RANGE": "Train aim and abilities in a controlled environment.",
+            "LOADOUT": "Configure weapons, equipment, and scorestreaks.",
+            "CUSTOMIZE MOBILE HUD": "Position touch controls for your play style.",
+            "ARMORY / CRATES": "Inspect unlocked weapons and claim progression crates.",
+            "GAME STORE": "Browse available weapon skins and cosmetic upgrades.",
+            "LEADERBOARD": "Compare your combat record with ranked pilots.",
+            "CLANS": "View and manage your local team identity.",
+            "PLAYER PROFILE": "Change your callsign, avatar, and player frame.",
+            "CHARACTERS": "Choose an operator with a distinct combat profile.",
+            "SETTINGS": "Adjust display, audio, controls, and difficulty.",
+            "STATISTICS": "Review match history and combat performance.",
+            "CREDITS": "View the people and technology behind War Pixels.",
+            "EXIT GAME": "Save progress and close the game.",
+        }
         self.command_open = False
         self.command_input = ""
         self.command_message = ""
@@ -174,7 +217,30 @@ class MainMenu(Scene):
             return
         if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
             return
-        self.menu.event(e)
+        if e.type == pygame.KEYDOWN and e.key == pygame.K_TAB:
+            key_mods = getattr(pygame, "key", None)
+            mods = key_mods.get_mods() if key_mods and hasattr(key_mods, "get_mods") else 0
+            direction = -1 if mods & getattr(pygame, "KMOD_SHIFT", 1) else 1
+            self.category_index = (self.category_index + direction) % len(self.category_menus)
+            self.app.audio.play("click", 0.5)
+            return
+        if e.type == pygame.KEYDOWN and e.key in (pygame.K_1, pygame.K_2, pygame.K_3):
+            self.category_index = e.key - pygame.K_1
+            self.app.audio.play("click", 0.5)
+            return
+        if e.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+            pos = self.app.mouse()
+            for i, rect in enumerate(self.category_rects):
+                if rect.collidepoint(pos):
+                    if e.type == pygame.MOUSEMOTION:
+                        return
+                    if self.category_index != i:
+                        self.category_index = i
+                        self.app.audio.play("click", 0.5)
+                    return
+        active = self.category_menus[self.category_index]
+        active.event(e)
+        self.menu.sel = sum(len(items) for name, items in self.categories[:self.category_index]) + active.sel
 
     def _studio_splash(self, surf):
         # Cinematic studio ident: animated starfield, scanning rings, shutter bars, and a clean wordmark.
@@ -263,37 +329,57 @@ class MainMenu(Scene):
 
     def draw(self, surf):
         gfx.draw_bg(surf, self.t)
-        glow = 8 + int(math.sin(self.t * 3) * 3)
-        text(surf, APP_TITLE.upper(), (90, 80), 72, AMBER)
-        text(surf, "TACTICAL TOP-DOWN SHOOTER  //  10 vs 10", (94, 168), 20, GREEN)
-        pygame.draw.rect(surf, AMBER, (92, 200, 380, 3))
-        self.menu.draw(surf)
+        text(surf, APP_TITLE.upper(), (90, 45), 58, AMBER)
+        text(surf, "TACTICAL TOP-DOWN SHOOTER  //  SEASON READY", (94, 112), 16, GREEN)
+        pygame.draw.rect(surf, AMBER, (92, 148, 418, 3))
+
+        for i, (name, _) in enumerate(self.categories):
+            rect = self.category_rects[i]
+            selected = i == self.category_index
+            panel(surf, rect, AMBER if selected else GREEN,
+                  (50, 48, 38) if selected else gfx.PANEL)
+            text(surf, f"{i + 1}  {name}", rect.center, 14,
+                 AMBER if selected else WHITE, "center")
+
+        active = self.category_menus[self.category_index]
+        active.draw(surf, self.t)
+
         s = self.app.stats.summary()
-        panel(surf, (780, 220, 410, 280))
-        text(surf, "OPERATOR STATUS", (800, 232), 18, AMBER)
-        gfx.draw_profile_avatar(surf, (1145, 270), 64, self.app.stats.player_picture(),
+        panel(surf, (780, 174, 410, 248), CYAN)
+        text(surf, "OPERATOR STATUS", (800, 190), 18, AMBER)
+        gfx.draw_profile_avatar(surf, (1145, 238), 62, self.app.stats.player_picture(),
                                 avatar_frame(self.app.stats.equipped_avatar_frame()), self.t)
-        text(surf, f"{self.app.stats.player_name()}  /  {self.app.stats.player_uid()}", (800, 262), 14, CYAN)
-        text(surf, f"LEVEL {s['level']}   XP {s['xp']}", (800, 296), 18, WHITE)
-        text(surf, f"MATCHES {s['matches']}   WINS {s['wins']}", (800, 324), 16, GRAY)
-        text(surf, f"K/D {s['kd']:.2f}   ACC {s['accuracy'] * 100:.0f}%", (800, 350), 16, GRAY)
-        text(surf, f"RANK {s['rank']['tier'].upper()}   {s['rank_points']} RP   CRATES {s['crates']}", (800, 376), 14, AMBER)
-        text(surf, f"COINS {s['coins']:,}", (800, 394), 14, AMBER)
+        text(surf, f"{self.app.stats.player_name()}  /  {self.app.stats.player_uid()}", (800, 216), 13, CYAN)
+        text(surf, f"LEVEL {s['level']}", (800, 252), 22, WHITE)
+        text(surf, f"{s['xp']} XP", (1000, 252), 14, GRAY)
+        pygame.draw.rect(surf, (18, 24, 22), (800, 282, 300, 8))
+        xp_progress = (s["xp"] % 250) / 250.0
+        pygame.draw.rect(surf, CYAN, (800, 282, int(300 * xp_progress), 8))
+        text(surf, f"MATCHES {s['matches']}   WINS {s['wins']}", (800, 306), 14, GRAY)
+        text(surf, f"K/D {s['kd']:.2f}   ACC {s['accuracy'] * 100:.0f}%", (800, 334), 14, GRAY)
+        text(surf, f"{s['rank']['tier'].upper()}  {s['rank_points']} RP", (800, 362), 14, AMBER)
+        text(surf, f"CRATES {s['crates']}   COINS {s['coins']:,}", (800, 388), 13, AMBER)
         lo = self.app.settings["loadout"]
-        text(surf, f"{lo['char'].upper()}  /  {weapons()[lo['primary']]['name']}", (800, 410), 14, CYAN)
-        text(surf, "TYPE / FOR LOCAL ADMIN COMMANDS", (800, 450), 13, GRAY)
+        text(surf, f"{lo['char'].upper()}  /  {weapons()[lo['primary']]['name']}", (800, 414), 13, CYAN)
+
+        selected_label = active.items[active.sel][0]
+        panel(surf, (780, 438, 410, 138), GREEN)
+        text(surf, "SELECTED ACTION", (800, 452), 12, CYAN)
+        text(surf, selected_label, (800, 478), 18, AMBER)
+        text(surf, self.menu_descriptions[selected_label], (800, 510), 12, WHITE)
+
+        text(surf, "TYPE / FOR LOCAL ADMIN COMMANDS", (800, 606), 12, GRAY)
         if self.command_message:
-            text(surf, self.command_message[:48], (800, 474), 12, GREEN)
+            text(surf, self.command_message[:48], (800, 628), 11, GREEN)
         if self.command_open:
-            panel(surf, (180, 560, 920, 92))
+            panel(surf, (180, 560, 920, 92), AMBER)
             text(surf, "LOCAL ADMIN CONSOLE  -  ENTER RUNS, ESC CLOSES", (205, 572), 14, AMBER)
             text(surf, self.command_input + ("_" if int(self.t * 2) % 2 else ""), (205, 602), 20, WHITE)
-        if int(self.t * 2) % 2:
-            text(surf, "_", (94, 690), 16, GREEN)
-        text(surf, "W/S + ENTER  OR  MOUSE", (90, 682), 14, GRAY)
+        text(surf, "W/S  SELECT   ENTER  CONFIRM   TAB  CATEGORY   MOUSE  NAVIGATE", (90, 650), 12, GRAY)
+        pygame.draw.line(surf, (36, 44, 40), (90, 674), (1190, 674), 1)
         track_title = getattr(self.app.audio, "menu_music_title", "")
         if track_title:
-            text(surf, f"NOW PLAYING: {track_title}", (782, 510), 12, CYAN)
+            text(surf, f"NOW PLAYING: {track_title}", (90, 688), 11, CYAN)
         if self.intro_t < INTRO_DURATION:
             self._studio_splash(surf)
 
