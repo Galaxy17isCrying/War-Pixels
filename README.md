@@ -80,3 +80,5 @@ The relay does not need MySQL. The existing optional MySQL stats mirror remains 
 
 - [Latest build workflow](https://github.com/Galaxy17isCrying/War-Pixels/actions/workflows/build.yml?query=branch%3Amain): open the newest completed run and download `WarPixels-Windows` or `WarPixels-Android` under **Artifacts**. Build artifacts expire after 90 days.
 - [Versioned releases](https://github.com/Galaxy17isCrying/War-Pixels/releases): permanent downloads for published versions. Each release includes the Windows ZIP and Android APK after both builds succeed.
+
+yolo
