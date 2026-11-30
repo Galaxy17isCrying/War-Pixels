@@ -327,6 +327,25 @@ class MainMenu(Scene):
         else:
             self.command_message = "UNKNOWN ADMIN COMMAND - TYPE /ADMIN HELP"
 
+    def _draw_tactical_radar(self, surf, center):
+        cx, cy = center
+        radius = 27
+        radar_green = (61, 116, 87)
+        pygame.draw.circle(surf, (13, 25, 22), center, radius)
+        for ring in (9, 18, radius):
+            pygame.draw.circle(surf, radar_green, center, ring, 1)
+        pygame.draw.line(surf, radar_green, (cx - radius, cy), (cx + radius, cy), 1)
+        pygame.draw.line(surf, radar_green, (cx, cy - radius), (cx, cy + radius), 1)
+
+        angle = self.t * 1.8
+        endpoint = (int(cx + math.cos(angle) * radius), int(cy + math.sin(angle) * radius))
+        pygame.draw.line(surf, CYAN, center, endpoint, 2)
+        for i, (dx, dy) in enumerate(((-11, -7), (14, 8), (4, -19))):
+            pulse = 0.65 + 0.35 * math.sin(self.t * 3.2 + i * 1.7)
+            color = tuple(int(channel * pulse) for channel in AMBER)
+            pygame.draw.circle(surf, color, (cx + dx, cy + dy), 2)
+        pygame.draw.circle(surf, CYAN, center, 2)
+
     def draw(self, surf):
         gfx.draw_bg(surf, self.t)
         text(surf, APP_TITLE.upper(), (90, 45), 58, AMBER)
@@ -366,7 +385,21 @@ class MainMenu(Scene):
         panel(surf, (780, 438, 410, 138), GREEN)
         text(surf, "SELECTED ACTION", (800, 452), 12, CYAN)
         text(surf, selected_label, (800, 478), 18, AMBER)
-        text(surf, self.menu_descriptions[selected_label], (800, 510), 12, WHITE)
+        description = self.menu_descriptions[selected_label].split()
+        description_lines = []
+        line = ""
+        for word in description:
+            if line and len(line) + len(word) + 1 > 40:
+                description_lines.append(line)
+                line = word
+            else:
+                line = f"{line} {word}".strip()
+        if line:
+            description_lines.append(line)
+        for i, line in enumerate(description_lines[:2]):
+            text(surf, line, (800, 508 + i * 16), 12, WHITE)
+        text(surf, "TACTICAL SCAN", (1090, 459), 9, GREEN)
+        self._draw_tactical_radar(surf, (1138, 515))
 
         text(surf, "TYPE / FOR LOCAL ADMIN COMMANDS", (800, 606), 12, GRAY)
         if self.command_message:
